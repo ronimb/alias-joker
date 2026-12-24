@@ -1,0 +1,48 @@
+name: Update jokers
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+  pages: write
+jobs:
+  update:
+    # Only the repository owner can change the shared list
+    if: github.event.issue.user.login == github.repository_owner && contains(github.event.issue.body, 'alias-joker-update')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Update the list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for try in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node .github/apply-jokers.mjs "$GITHUB_EVENT_PATH" index.html
+            if git diff --quiet; then echo "Nothing to change"; exit 0; fi
+            git commit -qam "Update jokers (#$ISSUE)"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      # A push made by a workflow does not always start a Pages build by itself
+      - name: Publish the page
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Build request refused, waiting for the automatic build"
+          url="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/"
+          for i in $(seq 1 30); do
+            if curl -fsS -m 10 "$url?c=$GITHUB_RUN_ID-$i" | cmp -s - index.html; then echo "Live"; exit 0; fi
+            sleep 10
+          done
+          echo "The list was saved but the live page did not update"; exit 1
+      - name: Close the issue
+        run: gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --comment "הרשימה עודכנה. הדף כבר באוויר. אם עוד רואים את הרשימה הישנה, רעננו בעוד כמה דקות."
+      - name: Report a failure
+        if: failure()
+        run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "העדכון נכשל. הפרטים בלשונית Actions."

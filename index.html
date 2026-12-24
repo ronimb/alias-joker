@@ -108,7 +108,13 @@ dialog button{min-height:44px;border:0;border-radius:12px;padding:0 14px;backgro
 #add button{background:var(--red);color:#fff;font-weight:700;align-self:stretch}
 #msg{margin:0;min-height:24px}
 #list{margin:0;padding:0 18px 14px;list-style:none;overflow-y:auto;overscroll-behavior:contain;flex:1}
-#list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;min-height:50px;padding:6px 0;border-bottom:1px solid var(--line)}
+#stop,#send{grid-column:1/-1}
+#add #stop{background:none;color:var(--del);text-decoration:underline;text-underline-offset:4px;justify-self:start;padding:0}
+#send{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 18px 4px;padding:6px 14px;border-radius:12px;background:var(--btn);color:var(--btnink);font-weight:700;text-align:center;text-decoration:none}
+#send[hidden]{display:none}
+#list .off span{text-decoration:line-through;opacity:.6}
+#list li button{padding:0 7px}
+#list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;min-height:50px;padding:6px 0;border-bottom:1px solid var(--line)}
 #list li span:nth-child(2){overflow-wrap:anywhere}
 #list button{color:var(--del);text-decoration:underline;text-underline-offset:4px}
 @media (max-height:520px){dialog[open]{display:block;overflow-y:auto;overscroll-behavior:contain}#list{overflow:visible}}
@@ -116,11 +122,13 @@ dialog button{min-height:44px;border:0;border-radius:12px;padding:0 14px;backgro
 <dialog id="dlg" aria-labelledby="dt">
   <header><h2 id="dt">כל הג'וקרים</h2><button id="x" type="button">סגירה</button></header>
   <form id="add">
-    <label for="new">ג'וקר חדש</label>
+    <label for="new" id="newt">ג'וקר חדש</label>
     <textarea id="new" rows="2" maxlength="120" enterkeyhint="done" placeholder="למשל: דברו רק בלחישה"></textarea>
-    <button type="submit">הוספה</button>
+    <button type="submit" id="ok">הוספה</button>
+    <button type="button" id="stop" hidden>ביטול העריכה</button>
     <p id="msg" role="status"></p>
   </form>
+  <a id="send" target="_blank" rel="noopener" hidden></a>
   <ol id="list"></ol>
 </dialog>
 <script>
@@ -144,11 +152,14 @@ const JOKERS=[
 ];
 const $=i=>document.getElementById(i),KEY="alias-joker";
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
-const full=()=>[...JOKERS,...s.mine];
+const REPO="ronimb/alias-joker"; // לכאן נשלחים העדכונים לרשימה המשותפת
+// edits: שינויים בקלפים המובנים. המפתח הוא הטקסט המקורי, הערך הוא הטקסט החדש או null לקלף שהוסר
+const now=o=>s.edits[o]===undefined?o:s.edits[o];
+const full=()=>[...new Set([...JOKERS.map(now).filter(v=>v!==null),...s.mine])];
 // mine: קלפים שנוספו בדף. left ו-cur שומרים את טקסט הקלף
-let s={left:[...JOKERS],cur:null,uniq:false,mine:[],n:JOKERS.length,read:false,vol:100,v:2},busy=false;
+let s={left:[...JOKERS],cur:null,uniq:false,mine:[],n:JOKERS.length,read:false,vol:100,v:2,edits:{}},busy=false;
 const valid=d=>d&&Array.isArray(d.left);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const save=()=>{s.known=full();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 
 // התוכי: דמות מקורית, מופיעה בגב ובפינת הקלף
 const bird=`<path d="M92 196L78 262L100 250L120 264L114 196Z" fill="#d6243f"/>
@@ -275,23 +286,89 @@ $("re").onclick=async()=>{
   await shuffle();
   busy=false;paint(false);
 };
+let editing=null; // הטקסט של הקלף שנמצא עכשיו בעריכה
+function mode(v){
+  editing=v;
+  $("newt").textContent=v===null?"ג'וקר חדש":"עריכת ג'וקר";
+  $("ok").textContent=v===null?"הוספה":"שמירה";
+  $("stop").hidden=v===null;
+}
+const drop=v=>{s.mine=s.mine.filter(m=>m!==v)};
+const source=v=>JOKERS.find(o=>now(o)===v);
+// מוסיף טקסט לחפיסה. אם זה קלף מובנה שהוסר או שונה, מחזיר אותו
+function put(v){
+  if(JOKERS.includes(v)&&s.edits[v]!==undefined){
+    const was=s.edits[v];
+    delete s.edits[v];
+    if(was!==null&&!full().includes(was))s.mine.push(was);
+  }else s.mine.push(v);
+}
+function change(v,to){
+  const o=source(v),at=s.mine.indexOf(v);
+  if(o!==undefined){
+    if(to===o)delete s.edits[o];
+    else if(to!==null&&!JOKERS.includes(to))s.edits[o]=to;
+    else{s.edits[o]=null;if(to!==null)put(to)}
+  }else if(to!==null&&!JOKERS.includes(to))s.mine[at]=to;
+  else{drop(v);if(to!==null)put(to)}
+  s.left=to===null?s.left.filter(m=>m!==v):s.left.map(m=>m===v?to:m);
+  if(s.cur===v)s.cur=to;
+}
+// השינויים שעוד לא נמצאים ברשימה המשותפת, וקישור שפותח אותם ב-GitHub
+function link(){
+  const all=[...JOKERS.filter(o=>s.edits[o]!==undefined).map(o=>s.edits[o]===null?["remove",o]:["change",[o,s.edits[o]]]),...s.mine.map(v=>["add",v])];
+  const url=ops=>{
+    const u={type:"alias-joker-update"};
+    for(const[k,v]of ops)(u[k]??=[]).push(v);
+    return`https://github.com/${REPO}/issues/new?title=${encodeURIComponent("עדכון ג'וקרים")}&body=${encodeURIComponent("```json\n"+JSON.stringify(u,null,1)+"\n```")}`;
+  };
+  let n=all.length;
+  while(n>1&&url(all.slice(0,n)).length>7000)n--; // GitHub לא מקבל כתובות ארוכות מדי
+  return{total:all.length,n,url:url(all.slice(0,n))};
+}
 function list(){
   $("dt").textContent=`כל הג'וקרים (${full().length})`;
-  $("list").replaceChildren(...full().map((v,i)=>{
+  const btn=(text,label,fn)=>{
+    const b=document.createElement("button");
+    b.type="button";b.textContent=text;b.setAttribute("aria-label",label);b.onclick=fn;
+    return b;
+  };
+  const row=(num,v,...buttons)=>{
     const li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span");
-    a.textContent=i+1;b.textContent=v;li.append(a,b);
-    if(i>=JOKERS.length){
-      const del=document.createElement("button");
-      del.type="button";del.textContent="הסרה";del.setAttribute("aria-label","הסרת הג'וקר: "+v);
-      del.onclick=()=>{
-        s.mine=s.mine.filter(m=>m!==v);s.left=s.left.filter(m=>m!==v);if(s.cur===v)s.cur=null;
-        save();list();paint(true);$("new").value=v;$("msg").textContent="הקלף הוסר. הטקסט שלו בתיבה, אם תרצו לתקן ולהוסיף שוב.";
-      };
-      li.append(del);
-    }
+    a.textContent=num;b.textContent=v;li.append(a,b,...buttons);
+    return li;
+  };
+  $("list").replaceChildren(...full().map((v,i)=>row(i+1,v,
+    btn("עריכה","עריכת הג'וקר: "+v,()=>{
+      mode(v);$("new").value=v;$("msg").textContent="";$("new").focus();$("dlg").scrollTop=0;
+    }),
+    btn("הסרה","הסרת הג'וקר: "+v,()=>{
+      if(full().length<2)return $("msg").textContent="חייב להישאר לפחות ג'וקר אחד.";
+      const own=source(v)===undefined;
+      change(v,null);
+      if(editing!==null)$("new").value="";
+      mode(null);
+      if(own)$("new").value=v;
+      save();list();paint(true);
+      $("msg").textContent=own?"הקלף הוסר. הטקסט שלו בתיבה, אם תרצו להוסיף שוב.":"הקלף הוסר. אפשר להחזיר אותו בסוף הרשימה.";
+    }))),
+  ...JOKERS.filter(o=>s.edits[o]===null).map(o=>{
+    const li=row("",o,btn("החזרה","החזרת הג'וקר: "+o,()=>{
+      put(o);s.left.push(o);save();list();paint(true);$("msg").textContent="הקלף חזר לחפיסה.";
+    }));
+    li.className="off";
     return li;
   }));
+  const p=link();
+  $("send").hidden=!p.total;
+  $("send").href=p.url;
+  $("send").textContent=`שליחה ל-GitHub (${p.n<p.total?`${p.n} מתוך ${p.total}`:p.total})`;
 }
+$("send").onclick=()=>{
+  const p=link();
+  $("msg").textContent="אשרו ב-GitHub בכפתור הירוק, ורעננו את הדף אחרי כמה דקות."+(p.n<p.total?" אחר כך שלחו את השאר.":"");
+};
+$("stop").onclick=()=>{mode(null);$("new").value="";$("msg").textContent=""};
 function openList(){list();$("msg").textContent="";if(!$("dlg").open)$("dlg").showModal()}
 $("all").onclick=()=>{if(!busy)openList()};
 $("x").onclick=()=>$("dlg").close();
@@ -301,19 +378,27 @@ $("add").onsubmit=e=>{
   e.preventDefault();
   const v=$("new").value.replace(/\s+/g," ").trim();
   if(!v)return $("msg").textContent="כתבו קודם את הטקסט של הג'וקר.";
-  if(full().includes(v))return $("msg").textContent="הג'וקר הזה כבר בחפיסה.";
-  s.mine.push(v);s.left.push(v);save();list();paint(true);
+  if(v!==editing&&full().includes(v))return $("msg").textContent="הג'וקר הזה כבר בחפיסה.";
+  if(editing!==null){
+    if(v!==editing)change(editing,v);
+    mode(null);save();list();paint(true);
+    $("new").value="";$("msg").textContent="השינוי נשמר.";
+    return;
+  }
+  put(v);s.left.push(v);save();list();paint(true);
   $("new").value="";$("msg").textContent="הג'וקר נוסף לחפיסה.";
-  $("list").lastElementChild.scrollIntoView({block:"nearest"});
+  $("list").children[full().indexOf(v)].scrollIntoView({block:"nearest"});
 };
 const start=d=>{
   if(!valid(d))try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(valid(d)){
     const txt=v=>typeof v==="number"?JOKERS[v]:v; // שמירות ישנות החזיקו מספרים
     s.mine=(Array.isArray(d.mine)?d.mine:[]).filter(v=>typeof v==="string"&&!JOKERS.includes(v));
-    const all=full();
+    for(const[o,v]of Object.entries(d.edits||{}))if(JOKERS.includes(o)&&(v===null||typeof v==="string"&&v))s.edits[o]=v;
+    if(!full().length)s.edits={};
+    const all=full(),fresh=Array.isArray(d.known)?all.filter(v=>!d.known.includes(v)):JOKERS.slice(d.n||13);
     // קלפים שנוספו לקובץ מאז השמירה נכנסים לחפיסה
-    s.left=[...new Set([...d.left.map(txt),...JOKERS.slice(d.n||13)])].filter(v=>all.includes(v));
+    s.left=[...new Set([...d.left.map(txt),...fresh])].filter(v=>all.includes(v));
     s.cur=all.includes(txt(d.cur))?txt(d.cur):null;
     s.uniq=d.v===2&&d.uniq===true; // שמירות מלפני v:2 עוברות פעם אחת לברירת המחדל: עם החזרה
     s.read=d.read===true;
