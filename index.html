@@ -4,15 +4,22 @@
 <meta charset="utf-8">
 <title>ג'וקר אליאס</title>
 <meta name="claude:search" content="Hebrew party-game page that draws a random joker card for the word game Alias. The player taps the deck, watches it shuffle, and a card flips over with a silly challenge to perform while explaining words. A list shows every card and lets players add their own. Bright yellow table with red cards showing a parrot in a jester hat; works as a card drawer or random picker on a phone.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffc72e" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#3a0d1c" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffc72e,#3a0d1c);--spot:light-dark(#ffdb70,#5a1730);--ink:light-dark(#2b0a16,#ffeec2);--btn:light-dark(#2b0a16,#ffc72e);--btnink:light-dark(#fff3cf,#2b0a16);--red:#d6243f;--cream:#fff6df;--teal:#0b7f86}
+/* צבעים בהירים לדפדפנים ישנים שלא מכירים light-dark */
+:root{--bg:#ffc72e;--spot:#ffdb70;--ink:#2b0a16;--btn:#2b0a16;--btnink:#fff3cf;--panel:#fff6df;--field:#fff;--line:#2b0a1626;--del:#b81a35;--red:#d6243f;--cream:#fff6df;--teal:#0b7f86;--vh:1vh;--say:0px}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffc72e,#3a0d1c);--spot:light-dark(#ffdb70,#5a1730);--ink:light-dark(#2b0a16,#ffeec2);--btn:light-dark(#2b0a16,#ffc72e);--btnink:light-dark(#fff3cf,#2b0a16);--panel:light-dark(#fff6df,#2b0a16);--field:light-dark(#fff,#3a0d1c);--line:light-dark(#2b0a1626,#ffeec226);--del:light-dark(#b81a35,#ff9aa9)}}
+/* svh: הגובה שנשאר כששורת הכתובת פתוחה */
+@supports (height:1svh){:root{--vh:1svh}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:pan-x pan-y}
 html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
-main{min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 16px 20px;overflow:hidden;background:radial-gradient(circle at 50% 46%,var(--spot) 0 min(46vw,250px),transparent calc(min(46vw,250px) + 1px))}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));overflow:hidden;background:radial-gradient(circle at 50% 46%,var(--spot) 0 min(46vw,250px),transparent calc(min(46vw,250px) + 1px))}
 h1{margin:0;font:400 clamp(32px,9vw,44px)/1.05 "Suez One",Rubik,serif}
 button,label{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--teal);outline-offset:4px}
@@ -24,16 +31,16 @@ button,label{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-col
 <h1>ג'וקר אליאס</h1>
 
 <style>
-#deck{--w:min(66vw,280px,38vh);flex:1;width:100%;min-height:calc(var(--w)*1.4 + 50px);position:relative;border:0;background:none;padding:0;perspective:1200px;touch-action:manipulation}
+#deck{--w:clamp(130px,(100*var(--vh) - 350px - var(--say))/1.4,min(66vw,280px));flex:1;width:100%;min-height:calc(var(--w)*1.4 + 50px);position:relative;border:0;background:none;padding:0;perspective:1200px;-webkit-user-select:none;user-select:none}
 #deck:focus-visible{outline-offset:-6px;border-radius:20px}
 .c{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:5/7;margin-left:calc(var(--w)/-2);margin-top:calc(var(--w)*-.7);display:block}
 .back,.face{position:absolute;inset:0;border-radius:18px;background:var(--cream);box-shadow:0 2px 0 #c9b98d,0 5px 12px #2b0a1640;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .back svg{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);border-radius:10px}
 #pick{transform-style:preserve-3d;z-index:20;visibility:hidden}
 .face{transform:rotateY(180deg);color:#2b0a16;padding:calc(var(--w)*.1) calc(var(--w)*.08);border:calc(var(--w)*.03) solid var(--red);box-shadow:0 2px 0 #c9b98d,0 16px 30px #2b0a1666}
-.face b{position:absolute;inset:6% 7% 36%;display:grid;place-items:center;font:700 calc(var(--w)*.1)/1.4 Rubik,Arial,sans-serif;text-align:center;text-wrap:balance}
+.face b{position:absolute;inset:6% 7% 39%;display:grid;place-items:center;overflow-wrap:anywhere;font:700 calc(var(--w)*var(--k,.1))/1.4 Rubik,Arial,sans-serif;text-align:center;text-wrap:balance}
 #mini svg{position:absolute;left:5%;bottom:3%;width:36%}
-#num{position:absolute;right:6%;bottom:4%;font:500 14px/1 Rubik,sans-serif}
+#num{position:absolute;right:6%;bottom:4%;font:500 16px/1 Rubik,sans-serif}
 </style>
 <button id="deck" type="button" aria-label="שליפת ג'וקר מהחפיסה">
   <span id="stack"></span>
@@ -48,22 +55,48 @@ button,label{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-col
 #go{width:min(100%,340px);min-height:60px;border:0;border-radius:16px;background:var(--btn);color:var(--btnink);font:400 24px/1 "Suez One",Rubik,serif}
 #go:active{transform:translateY(2px)}#go:disabled{opacity:.55}
 .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 20px}
-.row label{display:flex;align-items:center;gap:8px;min-height:44px}
+.row label[hidden]{display:none}
+.row label:not([hidden]){display:flex;align-items:center;gap:8px;min-height:44px}
 .row input{width:22px;height:22px;margin:0;accent-color:var(--teal)}
-#re,#all{min-height:44px;border:0;background:none;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+#re,#all,#again{min-height:44px;border:0;background:none;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
 #n{margin:0;text-align:center}
+/* שורת ההקראה תופסת מקום רק כשההקראה פעילה */
+main.read{--say:44px}
+#say{display:none;flex:0 0 100%;justify-content:center;align-items:center;gap:20px}
+.read #say{display:flex}
+#say label{flex:0 1 210px}
+#vol{flex:1;width:auto;height:44px;touch-action:pan-y}
+#again{white-space:nowrap;flex:none}#again:disabled{opacity:.55}
+/* מסך נמוך: הכול נכנס בלי גלילה */
+@media (max-height:720px){
+main{gap:8px;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#deck{--w:clamp(130px,(100*var(--vh) - 285px - var(--say))/1.4,min(66vw,280px));min-height:calc(var(--w)*1.4 + 30px)}
+#go{min-height:52px}
+}
+/* טלפון לרוחב: החפיסה בצד אחד והכפתורים בצד השני */
+@media (orientation:landscape) and (max-height:520px){
+main{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(auto,1fr) auto auto minmax(auto,2fr);justify-items:center;column-gap:20px;background:radial-gradient(circle at 75% 50%,var(--spot) 0 42vh,transparent calc(42vh + 1px))}
+h1{grid-area:1/2;align-self:end}
+#deck{--w:clamp(130px,(100*var(--vh) - 60px)/1.4,240px);grid-area:1/1/5/2;height:100%}
+#go{grid-area:2/2}#n{grid-area:3/2}.row{grid-area:4/2;align-self:start}
+}
 </style>
 <button id="go" type="button">שלפו ג'וקר</button>
 <p id="n"></p>
 <div class="row">
-  <label for="uniq"><input type="checkbox" id="uniq" checked>בלי חזרות</label>
+  <label for="uniq"><input type="checkbox" id="uniq">בלי חזרות</label>
+  <label for="read"><input type="checkbox" id="read">הקראה</label>
   <button id="re" type="button">ערבוב מחדש</button>
-  <button id="all" type="button">כל הג'וקרים והוספה</button>
+  <button id="all" type="button">עריכת ג'וקרים</button>
+  <div id="say">
+    <label for="vol">עוצמה<input type="range" id="vol" min="0" max="100" step="10" value="100"></label>
+    <button id="again" type="button">הקריאו שוב</button>
+  </div>
 </div>
 </main>
 
 <style>
-dialog{margin-top:16px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:20px;background:light-dark(#fff6df,#2b0a16);color:var(--ink);overflow:hidden}
+dialog{margin-top:16px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:20px;background:var(--panel);color:var(--ink);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#2b0a16b3}
 dialog header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 4px}
@@ -71,19 +104,20 @@ h2{margin:0;font:400 26px/1.2 "Suez One",Rubik,serif}
 dialog button{min-height:44px;border:0;border-radius:12px;padding:0 14px;background:none}
 #add{padding:4px 18px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;border-bottom:2px solid var(--red)}
 #add label,#msg{grid-column:1/-1;cursor:auto}
-#new{font:inherit;color:inherit;min-height:48px;padding:10px 12px;border:2px solid currentColor;border-radius:12px;background:light-dark(#fff,#3a0d1c);resize:none}
+#new{font:inherit;color:inherit;min-height:48px;padding:10px 12px;border:2px solid currentColor;border-radius:12px;background:var(--field);resize:none}
 #add button{background:var(--red);color:#fff;font-weight:700;align-self:stretch}
-#msg{margin:0;font-size:14px;min-height:21px}
-#list{margin:0;padding:0 18px 14px;list-style:none;overflow-y:auto;flex:1}
-#list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;min-height:50px;padding:6px 0;border-bottom:1px solid light-dark(#2b0a1626,#ffeec226)}
+#msg{margin:0;min-height:24px}
+#list{margin:0;padding:0 18px 14px;list-style:none;overflow-y:auto;overscroll-behavior:contain;flex:1}
+#list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;min-height:50px;padding:6px 0;border-bottom:1px solid var(--line)}
 #list li span:nth-child(2){overflow-wrap:anywhere}
-#list button{color:light-dark(#b81a35,#ff9aa9);text-decoration:underline;text-underline-offset:4px}
+#list button{color:var(--del);text-decoration:underline;text-underline-offset:4px}
+@media (max-height:520px){dialog[open]{display:block;overflow-y:auto;overscroll-behavior:contain}#list{overflow:visible}}
 </style>
 <dialog id="dlg" aria-labelledby="dt">
   <header><h2 id="dt">כל הג'וקרים</h2><button id="x" type="button">סגירה</button></header>
   <form id="add">
     <label for="new">ג'וקר חדש</label>
-    <textarea id="new" rows="2" maxlength="120" placeholder="למשל: דברו רק בלחישה"></textarea>
+    <textarea id="new" rows="2" maxlength="120" enterkeyhint="done" placeholder="למשל: דברו רק בלחישה"></textarea>
     <button type="submit">הוספה</button>
     <p id="msg" role="status"></p>
   </form>
@@ -112,7 +146,7 @@ const $=i=>document.getElementById(i),KEY="alias-joker";
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
 const full=()=>[...JOKERS,...s.mine];
 // mine: קלפים שנוספו בדף. left ו-cur שומרים את טקסט הקלף
-let s={left:[...JOKERS],cur:null,uniq:true,mine:[],n:JOKERS.length},busy=false;
+let s={left:[...JOKERS],cur:null,uniq:false,mine:[],n:JOKERS.length,read:false,vol:100},busy=false;
 const valid=d=>d&&Array.isArray(d.left);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 
@@ -140,14 +174,45 @@ const cards=[...$("stack").children];
 const rest=i=>`translate(${(i-N/2)*1.2}px,${(N/2-i)*2}px) rotate(${[-2,1.5,-1,2,-1.5,1,-.5,0][i]}deg)`;
 cards.forEach((c,i)=>c.style.transform=rest(i));
 
+// טקסט ארוך מוקטן עד שהוא נכנס מעל התוכי
+function fit(){
+  const t=$("txt");
+  for(let k=100;k>=50;k-=4){t.style.setProperty("--k",k/1000);if(t.scrollHeight<=t.clientHeight)break}
+}
+document.fonts?.ready.then(fit);
+
+// הקראה בקול העברי של המכשיר
+const tts=window.speechSynthesis;
+let voice=null,noVoice=false,utter;
+function findVoice(){
+  const all=tts?.getVoices()||[];
+  voice=all.find(v=>/^(he|iw)\b/i.test(v.lang.replace("_","-")))||null;
+  noVoice=all.length>0&&!voice;
+}
+function say(text){
+  if(!tts||!s.read)return;
+  tts.cancel();
+  if(!text||noVoice)return;
+  utter=new SpeechSynthesisUtterance(text);
+  utter.lang="he-IL";if(voice)utter.voice=voice;
+  utter.volume=s.vol/100;utter.rate=.9;
+  tts.speak(utter);
+}
+findVoice();
+tts?.addEventListener?.("voiceschanged",()=>{findVoice();if(!busy)paint(true)});
+addEventListener("pagehide",()=>tts?.cancel());
+if(!tts)$("read").parentElement.hidden=true;
+
 const UP="translateY(-3%) rotateY(180deg)";
 function paint(show){
   const p=$("pick");
-  if(show&&s.cur){$("txt").textContent=s.cur;$("num").textContent=full().indexOf(s.cur)+1;p.style.visibility="visible";p.style.transform=UP}
+  if(show&&s.cur){$("txt").textContent=s.cur;fit();$("num").textContent=full().indexOf(s.cur)+1;p.style.visibility="visible";p.style.transform=UP}
   else p.style.visibility="hidden";
   $("uniq").checked=s.uniq;
+  $("read").checked=s.read;$("vol").value=s.vol;$("again").disabled=busy||!s.cur||noVoice;
+  document.querySelector("main").classList.toggle("read",!!tts&&s.read);
   $("go").textContent=busy?"מערבבים…":!s.cur?"שלפו ג'וקר":"שלפו שוב";
-  $("n").textContent=!s.uniq?`${full().length} קלפים בחפיסה, כל קלף חוזר אליה`:s.left.length?`נשארו ${s.left.length} מתוך ${full().length} קלפים`:"החפיסה נגמרה. השליפה הבאה תערבב אותה מחדש";
+  $("n").textContent=tts&&s.read&&noVoice?"אין במכשיר הזה קול בעברית להקראה":!s.uniq?`${full().length} קלפים בחפיסה, כל קלף חוזר אליה`:s.left.length?`נשארו ${s.left.length} מתוך ${full().length} קלפים`:"החפיסה נגמרה. השליפה הבאה תערבב אותה מחדש";
   $("go").disabled=$("re").disabled=$("uniq").disabled=busy;
 }
 const run=(el,frames,o)=>el.animate(frames,o).finished.catch(()=>{});
@@ -166,6 +231,7 @@ async function shuffle(){
 async function draw(){
   if(busy)return;
   busy=true;
+  say(" "); // אייפון מרשה הקראה רק אם היא התחילה בלחיצה, אז פותחים אותה כבר כאן
   const last=s.cur;
   if(s.uniq&&!s.left.length)s.left=full();
   let pool=s.uniq?s.left:full();
@@ -189,11 +255,20 @@ async function draw(){
   busy=false;
   paint(true);
   $("live").textContent=got;
+  say(got);
 }
 $("deck").onclick=$("go").onclick=draw;
 $("uniq").onchange=e=>{s.uniq=e.target.checked;save();paint(true)};
+$("read").onchange=e=>{
+  if(!e.target.checked)tts.cancel();
+  s.read=e.target.checked;save();
+  if(!busy){paint(true);say(s.cur)}
+};
+$("vol").onchange=e=>{s.vol=+e.target.value;save();if(!busy)say(s.cur)};
+$("again").onclick=()=>say(s.cur);
 $("re").onclick=async()=>{
   if(busy)return;
+  tts?.cancel();
   busy=true;paint(true);
   await discard();
   s.left=full();s.cur=null;save();paint(false);
@@ -229,7 +304,7 @@ $("add").onsubmit=e=>{
   if(full().includes(v))return $("msg").textContent="הג'וקר הזה כבר בחפיסה.";
   s.mine.push(v);s.left.push(v);save();list();paint(true);
   $("new").value="";$("msg").textContent="הג'וקר נוסף לחפיסה.";
-  $("list").scrollTop=$("list").scrollHeight;
+  $("list").lastElementChild.scrollIntoView({block:"nearest"});
 };
 const start=d=>{
   if(!valid(d))try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
@@ -241,11 +316,15 @@ const start=d=>{
     s.left=[...new Set([...d.left.map(txt),...JOKERS.slice(d.n||13)])].filter(v=>all.includes(v));
     s.cur=all.includes(txt(d.cur))?txt(d.cur):null;
     s.uniq=d.uniq!==false;
+    s.read=d.read===true;
+    s.vol=typeof d.vol==="number"&&d.vol>=0&&d.vol<=100?d.vol:100;
     if(d.draft)$("new").value=d.draft;
     if(d.open)openList();
   }
   paint(true);
 };
+// ספארי באייפון מתעלם מ-user-scalable, לכן חוסמים שם את הזום בצביטה בנפרד
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({...s,draft:$("new").value,open:$("dlg").open}));
 hot?.ready?hot.ready(start):start(hot?.data);
