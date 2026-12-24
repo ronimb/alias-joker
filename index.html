@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ג'וקר אליאס</title>
+<meta name="claude:search" content="Hebrew party-game page that draws a random joker card for the word game Alias. The player taps the deck, watches it shuffle, and a card flips over with a silly challenge to perform while explaining words. A list shows every card and lets players add their own. Bright yellow table with red cards showing a parrot in a jester hat; works as a card drawer or random picker on a phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc72e,#3a0d1c);--spot:light-dark(#ffdb70,#5a1730);--ink:light-dark(#2b0a16,#ffeec2);--btn:light-dark(#2b0a16,#ffc72e);--btnink:light-dark(#fff3cf,#2b0a16);--red:#d6243f;--cream:#fff6df;--teal:#0b7f86}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 16px 20px;overflow:hidden;background:radial-gradient(circle at 50% 46%,var(--spot) 0 min(46vw,250px),transparent calc(min(46vw,250px) + 1px))}
+h1{margin:0;font:400 clamp(32px,9vw,44px)/1.05 "Suez One",Rubik,serif}
+button,label{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>ג'וקר אליאס</h1>
+
+<style>
+#deck{--w:min(66vw,280px,38vh);flex:1;width:100%;min-height:calc(var(--w)*1.4 + 50px);position:relative;border:0;background:none;padding:0;perspective:1200px;touch-action:manipulation}
+#deck:focus-visible{outline-offset:-6px;border-radius:20px}
+.c{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:5/7;margin-left:calc(var(--w)/-2);margin-top:calc(var(--w)*-.7);display:block}
+.back,.face{position:absolute;inset:0;border-radius:18px;background:var(--cream);box-shadow:0 2px 0 #c9b98d,0 5px 12px #2b0a1640;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.back svg{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);border-radius:10px}
+#pick{transform-style:preserve-3d;z-index:20;visibility:hidden}
+.face{transform:rotateY(180deg);color:#2b0a16;padding:calc(var(--w)*.1) calc(var(--w)*.08);border:calc(var(--w)*.03) solid var(--red);box-shadow:0 2px 0 #c9b98d,0 16px 30px #2b0a1666}
+.face b{position:absolute;inset:6% 7% 36%;display:grid;place-items:center;font:700 calc(var(--w)*.1)/1.4 Rubik,Arial,sans-serif;text-align:center;text-wrap:balance}
+#mini svg{position:absolute;left:5%;bottom:3%;width:36%}
+#num{position:absolute;right:6%;bottom:4%;font:500 14px/1 Rubik,sans-serif}
+</style>
+<button id="deck" type="button" aria-label="שליפת ג'וקר מהחפיסה">
+  <span id="stack"></span>
+  <span class="c" id="pick">
+    <span class="back"></span>
+    <span class="face"><b id="txt"></b><span id="mini"></span><i id="num"></i></span>
+  </span>
+</button>
+<div id="live" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<style>
+#go{width:min(100%,340px);min-height:60px;border:0;border-radius:16px;background:var(--btn);color:var(--btnink);font:400 24px/1 "Suez One",Rubik,serif}
+#go:active{transform:translateY(2px)}#go:disabled{opacity:.55}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 20px}
+.row label{display:flex;align-items:center;gap:8px;min-height:44px}
+.row input{width:22px;height:22px;margin:0;accent-color:var(--teal)}
+#re,#all{min-height:44px;border:0;background:none;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+#n{margin:0;text-align:center}
+</style>
+<button id="go" type="button">שלפו ג'וקר</button>
+<p id="n"></p>
+<div class="row">
+  <label for="uniq"><input type="checkbox" id="uniq" checked>בלי חזרות</label>
+  <button id="re" type="button">ערבוב מחדש</button>
+  <button id="all" type="button">כל הג'וקרים והוספה</button>
+</div>
+</main>
+
+<style>
+dialog{margin-top:16px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:20px;background:light-dark(#fff6df,#2b0a16);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#2b0a16b3}
+dialog header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 4px}
+h2{margin:0;font:400 26px/1.2 "Suez One",Rubik,serif}
+dialog button{min-height:44px;border:0;border-radius:12px;padding:0 14px;background:none}
+#add{padding:4px 18px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;border-bottom:2px solid var(--red)}
+#add label,#msg{grid-column:1/-1;cursor:auto}
+#new{font:inherit;color:inherit;min-height:48px;padding:10px 12px;border:2px solid currentColor;border-radius:12px;background:light-dark(#fff,#3a0d1c);resize:none}
+#add button{background:var(--red);color:#fff;font-weight:700;align-self:stretch}
+#msg{margin:0;font-size:14px;min-height:21px}
+#list{margin:0;padding:0 18px 14px;list-style:none;overflow-y:auto;flex:1}
+#list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;min-height:50px;padding:6px 0;border-bottom:1px solid light-dark(#2b0a1626,#ffeec226)}
+#list li span:nth-child(2){overflow-wrap:anywhere}
+#list button{color:light-dark(#b81a35,#ff9aa9);text-decoration:underline;text-underline-offset:4px}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+  <header><h2 id="dt">כל הג'וקרים</h2><button id="x" type="button">סגירה</button></header>
+  <form id="add">
+    <label for="new">ג'וקר חדש</label>
+    <textarea id="new" rows="2" maxlength="120" placeholder="למשל: דברו רק בלחישה"></textarea>
+    <button type="submit">הוספה</button>
+    <p id="msg" role="status"></p>
+  </form>
+  <ol id="list"></ol>
+</dialog>
+<script>
+{
+// הג'וקרים: כל שורה היא קלף
+const JOKERS=[
+"לכל טעות הגיבו בצליל של שעון מעורר",
+"צחקקו באופן מביך לאורך כל ההסבר",
+"עשו פרצופים מצחיקים לאורך כל ההסבר",
+"תארו את המילה בקול צווחני",
+"תארו את הקלף בזמן שאתם יושבים מתחת לשולחן",
+"לפני הניחוש חקו בכל פעם חיה אחרת",
+"קפצו על רגל אחת לאורך כל ההסבר",
+"הסבירו בשפת התירס",
+"תנעצו מבט נוקב באחד המשתתפים תוך כדי ההסבר",
+"תמתחו את הפרצוף עם הידיים במהלך ההסבר",
+"הגיבו באופן דרמטי לכל טעות או תשובה נכונה",
+"רקעו ברגליים לאורך כל ההסבר",
+"הגיבו לכל טעות בקול צפצפה",
+"כשאתם מתארים את המילה, השתמשו כמה שיותר בביטויים \"כזה\" ו\"כאילו\""
+];
+const $=i=>document.getElementById(i),KEY="alias-joker";
+const calm=matchMedia("(prefers-reduced-motion:reduce)");
+const full=()=>[...JOKERS,...s.mine];
+// mine: קלפים שנוספו בדף. left ו-cur שומרים את טקסט הקלף
+let s={left:[...JOKERS],cur:null,uniq:true,mine:[],n:JOKERS.length},busy=false;
+const valid=d=>d&&Array.isArray(d.left);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+
+// התוכי: דמות מקורית, מופיעה בגב ובפינת הקלף
+const bird=`<path d="M92 196L78 262L100 250L120 264L114 196Z" fill="#d6243f"/>
+<path d="M100 78C142 78 152 112 148 150C145 192 126 214 100 214C74 214 55 192 52 150C48 112 58 78 100 78Z" fill="#0b7f86"/>
+<path d="M100 134C124 134 130 156 126 176C122 198 112 208 100 208C88 208 78 198 74 176C70 156 76 134 100 134Z" fill="#fff6df"/>
+<path d="M54 134C26 130 12 108 8 84C22 92 26 92 30 84C36 98 44 98 48 92C52 104 58 112 66 116Z" fill="#075e66"/>
+<path d="M146 134C174 130 188 108 192 84C178 92 174 92 170 84C164 98 156 98 152 92C148 104 142 112 134 116Z" fill="#075e66"/>
+<circle cx="80" cy="102" r="15" fill="#fff6df"/><circle cx="120" cy="102" r="15" fill="#fff6df"/><circle cx="83" cy="103" r="7" fill="#2b0a16"/><circle cx="117" cy="103" r="7" fill="#2b0a16"/>
+<path d="M88 134Q100 158 112 134Z" fill="#2b0a16"/><path d="M82 118Q100 98 118 118Q114 140 100 144Q104 132 96 132Q84 132 82 118Z" fill="#ffc72e"/>
+<path d="M84 212v12M78 224h14M116 212v12M108 224h14" stroke="#eda80c" stroke-width="6" stroke-linecap="round"/>
+<path d="M64 84C62 52 48 34 24 46C30 14 76 14 94 48L100 84Z" fill="#d6243f"/><path d="M136 84C138 52 152 34 176 46C170 14 124 14 106 48L100 84Z" fill="#fff6df"/>
+<path d="M74 84C76 48 84 26 100 6C116 26 124 48 126 84Z" fill="#eda80c"/>
+<path d="M56 76Q100 90 144 76L146 92Q100 106 54 92Z" fill="#2b0a16"/>
+<g fill="#ffc72e" stroke="#2b0a16" stroke-width="3"><circle cx="24" cy="49" r="8"/><circle cx="176" cy="49" r="8"/><circle cx="100" cy="8" r="7"/></g>`;
+let dia="";
+for(let y=0;y<7;y++)for(let x=0;x<6;x++)dia+=`<path d="M${x*40} ${y*35-17}l20 17.5-20 17.5-20-17.5z"/>`;
+const art=`<svg viewBox="0 0 200 280" preserveAspectRatio="none"><path d="M0 0h200v230H0z" fill="#d6243f"/><g fill="#b81a35">${dia}</g><circle cx="100" cy="116" r="84" fill="#ffc72e"/><g transform="translate(24 12) scale(.76)">${bird}</g><path d="M0 228h200v52H0z" fill="#fff6df"/><text x="100" y="266" text-anchor="middle" direction="rtl" font-family="Suez One,Rubik,serif" font-size="34" fill="#2b0a16">ג'וקר</text></svg>`;
+$("mini").innerHTML=`<svg viewBox="0 -4 200 272">${bird}</svg>`;
+document.querySelector("#pick .back").innerHTML=art;
+const N=8;
+$("stack").innerHTML=Array.from({length:N},()=>`<span class="c"><span class="back">${art}</span></span>`).join("");
+const cards=[...$("stack").children];
+const rest=i=>`translate(${(i-N/2)*1.2}px,${(N/2-i)*2}px) rotate(${[-2,1.5,-1,2,-1.5,1,-.5,0][i]}deg)`;
+cards.forEach((c,i)=>c.style.transform=rest(i));
+
+const UP="translateY(-3%) rotateY(180deg)";
+function paint(show){
+  const p=$("pick");
+  if(show&&s.cur){$("txt").textContent=s.cur;$("num").textContent=full().indexOf(s.cur)+1;p.style.visibility="visible";p.style.transform=UP}
+  else p.style.visibility="hidden";
+  $("uniq").checked=s.uniq;
+  $("go").textContent=busy?"מערבבים…":!s.cur?"שלפו ג'וקר":"שלפו שוב";
+  $("n").textContent=!s.uniq?`${full().length} קלפים בחפיסה, כל קלף חוזר אליה`:s.left.length?`נשארו ${s.left.length} מתוך ${full().length} קלפים`:"החפיסה נגמרה. השליפה הבאה תערבב אותה מחדש";
+  $("go").disabled=$("re").disabled=$("uniq").disabled=busy;
+}
+const run=(el,frames,o)=>el.animate(frames,o).finished.catch(()=>{});
+async function discard(){
+  if($("pick").style.visibility!=="visible"||calm.matches)return;
+  await run($("pick"),[{transform:UP},{transform:"translate(-130vw,-10%) rotateY(180deg) rotate(25deg)"}],{duration:320,easing:"ease-in"});
+}
+async function shuffle(){
+  if(calm.matches)return;
+  for(let r=0;r<3;r++)
+    await Promise.all(cards.map((c,i)=>{
+      const d=(i+r)%2?1:-1,z=(i*5+r*3)%N;
+      return run(c,[{transform:rest(i),zIndex:i},{transform:`translate(${d*34}%,${(i-N/2)*5}px) rotate(${d*9}deg)`,zIndex:i,offset:.45},{transform:`translate(${d*34}%,${(z-N/2)*5}px) rotate(${d*7}deg)`,zIndex:z,offset:.55},{transform:rest(i),zIndex:z}],{duration:400,delay:i*14,easing:"ease-in-out"});
+    }));
+}
+async function draw(){
+  if(busy)return;
+  busy=true;
+  const last=s.cur;
+  if(s.uniq&&!s.left.length)s.left=full();
+  let pool=s.uniq?s.left:full();
+  // אחרי ערבוב מחדש לא יוצא מיד אותו קלף
+  if(s.uniq&&pool.length>1)pool=pool.filter(i=>i!==last);
+  const got=pool[Math.floor(Math.random()*pool.length)];
+  $("live").textContent="";
+  paint(true);
+  await discard();
+  $("pick").style.visibility="hidden";
+  await shuffle();
+  s.cur=got;
+  if(s.uniq)s.left=s.left.filter(i=>i!==got);
+  save();
+  paint(true);
+  if(!calm.matches)await run($("pick"),[
+    {transform:"translateY(0) rotateY(0)"},
+    {transform:"translateY(-24%) rotateY(0) rotate(-4deg)",offset:.35,easing:"ease-in-out"},
+    {transform:"translateY(-14%) scale(1.06) rotateY(180deg)",offset:.8,easing:"ease-out"},
+    {transform:UP}],{duration:1150,easing:"ease-out"});
+  busy=false;
+  paint(true);
+  $("live").textContent=got;
+}
+$("deck").onclick=$("go").onclick=draw;
+$("uniq").onchange=e=>{s.uniq=e.target.checked;save();paint(true)};
+$("re").onclick=async()=>{
+  if(busy)return;
+  busy=true;paint(true);
+  await discard();
+  s.left=full();s.cur=null;save();paint(false);
+  await shuffle();
+  busy=false;paint(false);
+};
+function list(){
+  $("dt").textContent=`כל הג'וקרים (${full().length})`;
+  $("list").replaceChildren(...full().map((v,i)=>{
+    const li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span");
+    a.textContent=i+1;b.textContent=v;li.append(a,b);
+    if(i>=JOKERS.length){
+      const del=document.createElement("button");
+      del.type="button";del.textContent="הסרה";del.setAttribute("aria-label","הסרת הג'וקר: "+v);
+      del.onclick=()=>{
+        s.mine=s.mine.filter(m=>m!==v);s.left=s.left.filter(m=>m!==v);if(s.cur===v)s.cur=null;
+        save();list();paint(true);$("new").value=v;$("msg").textContent="הקלף הוסר. הטקסט שלו בתיבה, אם תרצו לתקן ולהוסיף שוב.";
+      };
+      li.append(del);
+    }
+    return li;
+  }));
+}
+function openList(){list();$("msg").textContent="";if(!$("dlg").open)$("dlg").showModal()}
+$("all").onclick=()=>{if(!busy)openList()};
+$("x").onclick=()=>$("dlg").close();
+$("dlg").onclick=e=>{if(e.target===$("dlg"))$("dlg").close()};
+$("new").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("add").requestSubmit()}};
+$("add").onsubmit=e=>{
+  e.preventDefault();
+  const v=$("new").value.replace(/\s+/g," ").trim();
+  if(!v)return $("msg").textContent="כתבו קודם את הטקסט של הג'וקר.";
+  if(full().includes(v))return $("msg").textContent="הג'וקר הזה כבר בחפיסה.";
+  s.mine.push(v);s.left.push(v);save();list();paint(true);
+  $("new").value="";$("msg").textContent="הג'וקר נוסף לחפיסה.";
+  $("list").scrollTop=$("list").scrollHeight;
+};
+const start=d=>{
+  if(!valid(d))try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(valid(d)){
+    const txt=v=>typeof v==="number"?JOKERS[v]:v; // שמירות ישנות החזיקו מספרים
+    s.mine=(Array.isArray(d.mine)?d.mine:[]).filter(v=>typeof v==="string"&&!JOKERS.includes(v));
+    const all=full();
+    // קלפים שנוספו לקובץ מאז השמירה נכנסים לחפיסה
+    s.left=[...new Set([...d.left.map(txt),...JOKERS.slice(d.n||13)])].filter(v=>all.includes(v));
+    s.cur=all.includes(txt(d.cur))?txt(d.cur):null;
+    s.uniq=d.uniq!==false;
+    if(d.draft)$("new").value=d.draft;
+    if(d.open)openList();
+  }
+  paint(true);
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({...s,draft:$("new").value,open:$("dlg").open}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
