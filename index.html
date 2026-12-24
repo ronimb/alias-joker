@@ -146,7 +146,7 @@ const $=i=>document.getElementById(i),KEY="alias-joker";
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
 const full=()=>[...JOKERS,...s.mine];
 // mine: קלפים שנוספו בדף. left ו-cur שומרים את טקסט הקלף
-let s={left:[...JOKERS],cur:null,uniq:false,mine:[],n:JOKERS.length,read:false,vol:100},busy=false;
+let s={left:[...JOKERS],cur:null,uniq:false,mine:[],n:JOKERS.length,read:false,vol:100,v:2},busy=false;
 const valid=d=>d&&Array.isArray(d.left);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 
@@ -315,7 +315,7 @@ const start=d=>{
     // קלפים שנוספו לקובץ מאז השמירה נכנסים לחפיסה
     s.left=[...new Set([...d.left.map(txt),...JOKERS.slice(d.n||13)])].filter(v=>all.includes(v));
     s.cur=all.includes(txt(d.cur))?txt(d.cur):null;
-    s.uniq=d.uniq!==false;
+    s.uniq=d.v===2&&d.uniq===true; // שמירות מלפני v:2 עוברות פעם אחת לברירת המחדל: עם החזרה
     s.read=d.read===true;
     s.vol=typeof d.vol==="number"&&d.vol>=0&&d.vol<=100?d.vol:100;
     if(d.draft)$("new").value=d.draft;
